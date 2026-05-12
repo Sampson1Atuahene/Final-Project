@@ -1,0 +1,86 @@
+name: Currency Risk Analysis Report
+
+# Trigger: Manual run from GitHub UI
+on:
+  workflow_dispatch:
+    inputs:
+      base_currency:
+        description: 'Base Currency (e.g., USD)'
+        required: true
+        default: 'USD'
+      target_currencies:
+        description: 'Target Currencies (comma-separated, e.g., EUR,GBP,JPY)'
+        required: true
+        default: 'EUR,GBP,GHS,JPY,NGN'
+      amount:
+        description: 'Amount to convert'
+        required: true
+        default: '1000'
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          cd currency-risk-intelligence
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Set up Ollama
+        run: |
+          # Install Ollama
+          curl -fsSL https://ollama.ai/install.sh | sh
+          
+          # Start Ollama service in background
+          ollama serve &
+          sleep 5
+          
+          # Pull the model
+          ollama pull qwen3:8b
+          
+          echo "Ollama ready!"
+
+      - name: Run Currency Analysis
+        env:
+          EXCHANGERATE_API_KEY: ${{ secrets.EXCHANGERATE_API_KEY }}
+          BASE_CURRENCY: ${{ github.event.inputs.base_currency }}
+          TARGET_CURRENCIES: ${{ github.event.inputs.target_currencies }}
+          AMOUNT: ${{ github.event.inputs.amount }}
+        run: |
+          cd currency-risk-intelligence
+          
+          # Create .env file
+          echo "EXCHANGERATE_API_KEY=$EXCHANGERATE_API_KEY" > .env
+          
+          # Run analysis (with timeout)
+          timeout 600 python main.py << EOF
+          $BASE_CURRENCY
+          $TARGET_CURRENCIES
+          $AMOUNT
+          
+          
+          EOF
+
+      - name: Upload Report
+        if: success()
+        uses: actions/upload-artifact@v3
+        with:
+          name: currency-analysis-report
+          path: currency-risk-intelligence/reports/
+          retention-days: 30
+
+      - name: Comment on workflow
+        if: success()
+        run: |
+          echo "✅ Currency analysis completed!"
+          echo "📊 Check the 'Artifacts' section to download the report"

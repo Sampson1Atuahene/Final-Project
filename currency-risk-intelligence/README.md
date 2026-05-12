@@ -65,18 +65,37 @@ The Writer produces a polished final report containing:
 - **AI Model**: qwen3:8b (via Ollama)
 - **API Client**: requests
 - **Environment**: python-dotenv
-- **Optional**: uvicorn and FastAPI (for potential API server extension)
+- **Web Server**: FastAPI + Uvicorn
+- **Frontend**: HTML5, CSS3, Vanilla JavaScript
 - **Python Version**: 3.8+
+
+## Two Ways to Run
+
+### Option 1: Command-Line Interface (CLI)
+Interactive terminal-based interface with prompts and direct output.
+
+**Best for**: Quick analysis, batch processing, automation, testing
+
+### Option 2: Web Interface (HTML)
+Beautiful browser-based dashboard with form inputs and rich report display.
+
+**Best for**: User-friendly interaction, presentations, portfolio showcase, sharing with non-technical users
 
 ## Project Structure
 
 ```
 currency-risk-intelligence/
 │
-├── main.py                 # Entry point - orchestrates the workflow
+├── main.py                 # CLI entry point
+├── app.py                  # FastAPI web server
 ├── exchange_api.py         # API client for exchangerate.host
 ├── agents.py               # Three-agent workflow with prompts
 ├── report_writer.py        # Report generation utilities
+│
+├── static/                 # Web interface files
+│   ├── index.html          # Main HTML page
+│   ├── style.css           # Responsive styling
+│   └── script.js           # Frontend JavaScript
 │
 ├── requirements.txt        # Python dependencies
 ├── README.md               # This file
@@ -169,16 +188,62 @@ Make sure:
 2. Ollama server is running in another terminal
 3. The `.env` file contains your API key
 
-Then run:
+### Option A: Command-Line Interface (CLI)
 
 ```bash
 python main.py
 ```
 
+You'll be prompted for inputs (hit Enter to accept defaults):
+
+```
+Base currency [USD]: 
+Target currencies [EUR,GBP,GHS,JPY,NGN]: 
+Amount to convert [1000]: 
+Start date YYYY-MM-DD [default 7 days ago]: 
+End date YYYY-MM-DD [today]: 
+```
+
+The program will fetch data, run the 3-agent analysis, display the report, and save it to `reports/` folder.
+
+### Option B: Web Interface (HTML/Browser)
+
+1. **Start the web server:**
+   ```bash
+   python app.py
+   ```
+
+2. **Open your browser:**
+   - Navigate to: **http://localhost:8000**
+   - You'll see the beautiful Currency Risk Intelligence dashboard
+
+3. **Fill in the form:**
+   - Base currency (default: USD)
+   - Target currencies (comma-separated, default: EUR,GBP,GHS,JPY,NGN)
+   - Amount to convert (default: 1000)
+   - Start date and end date (defaults: 7 days ago to today)
+
+4. **Click "Run Analysis":**
+   - The 3 AI agents will run and analyze the data
+   - Results will display in the report panel
+   - Report is automatically saved to `reports/` folder
+
+5. **View results:**
+   - Executive summary, live rates, conversions, analysis, risks
+   - Professional report formatted for sharing
+   - Copy the report text or check the saved file
+
+**Web Interface Features:**
+- ✅ Beautiful, responsive design
+- ✅ Real-time form validation
+- ✅ Loading indicators
+- ✅ Error messages with helpful guidance
+- ✅ Mobile-friendly interface
+- ✅ Dark mode support (respects system preference)
+
 ## Example User Inputs
 
-When the program runs, you'll be prompted for:
-
+### CLI Example:
 ```
 Base currency [USD]: USD
 Target currencies [EUR,GBP,GHS,JPY,NGN]: EUR,GBP,JPY,CHF
@@ -186,6 +251,14 @@ Amount to convert [1000]: 5000
 Start date YYYY-MM-DD [default 7 days ago]: 2026-05-05
 End date YYYY-MM-DD [today]: 2026-05-12
 ```
+
+### Web Form Example:
+- Base Currency: `USD`
+- Target Currencies: `EUR,GBP,JPY,CHF`
+- Amount: `5000`
+- Start Date: `2026-05-05`
+- End Date: `2026-05-12`
+- Click: "🚀 Run Analysis"
 
 Hit Enter to accept defaults (shown in brackets).
 
@@ -283,28 +356,63 @@ SAVING REPORT
 
 ## Troubleshooting
 
-### "EXCHANGERATE_API_KEY not found"
+### Both CLI and Web Interface
+
+**"EXCHANGERATE_API_KEY not found"**
 - Verify the `.env` file exists in the project root
 - Check that your API key is in the file: `EXCHANGERATE_API_KEY=xxx`
-- Ensure the `.env` file is in the same directory as `main.py`
+- Ensure the `.env` file is in the same directory as `main.py` or `app.py`
 
-### "Unable to connect to the API"
+**"Unable to connect to the API"**
 - Check your internet connection
 - Verify the API key is correct
 - Try the API URL in a browser: https://api.exchangerate.host/live?access_key=YOUR_KEY
 
-### "Error connecting to Ollama"
+**"Error connecting to Ollama"**
 - Verify Ollama is running: `ollama serve` in a terminal
 - Check Ollama is accessible at http://localhost:11434
 - Ensure the model is pulled: `ollama pull qwen3:8b`
 
-### "ConnectionError: Unable to connect to models.ollama.ai"
+**"ConnectionError: Unable to connect to models.ollama.ai"**
 - This indicates Ollama couldn't download the model
 - Ensure your internet is stable
 - Try: `ollama pull qwen3:8b` again
 
-### "API returned HTTP error: 429"
+**"API returned HTTP error: 429"**
 - You're hitting API rate limits
+- Wait a few minutes before running again
+- Consider using a paid tier for higher limits
+
+### Web Interface (HTML) Specific
+
+**"Cannot GET /static/index.html"**
+- Make sure you're starting the server with `python app.py`
+- Check that you're accessing `http://localhost:8000` (not a different port)
+- Verify the `static/` folder exists with `index.html`, `style.css`, `script.js`
+
+**"Analysis button doesn't work / stays loading forever"**
+- Check Ollama is running in a separate terminal: `ollama serve`
+- Check that `.env` file has your API key configured
+- Open browser developer console (F12) to see error messages
+- The analysis can take 30-60 seconds depending on your system
+
+**"Page shows placeholder text after clicking Run Analysis"**
+- This means the API returned an error
+- Check the error message displayed below the form
+- Most likely: `.env` file missing API key or Ollama not running
+- Look at the browser console (F12 → Console tab) for detailed error logs
+
+**"Port 8000 is already in use"**
+- Another application is using port 8000
+- Either: Stop the other application, or
+- Modify `app.py` line to use a different port:
+  ```python
+  uvicorn.run(app, host="0.0.0.0", port=8001)  # Use 8001 instead
+  ```
+
+**"Dark mode isn't working"**
+- Your operating system/browser settings control dark mode
+- The interface automatically detects and applies dark mode if enabled
 - Wait a few minutes before running again
 - Consider using a paid tier for higher limits
 
