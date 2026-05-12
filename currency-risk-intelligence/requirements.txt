@@ -1,0 +1,5 @@
+requests
+python-dotenv
+agent-framework
+uvicorn
+fastapi
